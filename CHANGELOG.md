@@ -1,5 +1,12 @@
 # 更新日志
 
+## 0.5.6 2026/12/30
+
+- [x] 修复 SiYuan 3.9+ 下因未覆盖 `onDataChanged()` 及后台同步无条件写入插件数据导致的无限重载循环与“插件初始化失败”提示
+- [x] `onunload()` 在 `loadState()` 完成前不再覆盖持久化运行状态 `autoUpdateRuntimeBySite`
+- [x] 忽略插件生命周期结束（`410` / `Plugin lifecycle has ended`）时的启动报错提示，并正确展示 `err.msg`
+- [x] 更新仓库链接至 `https://github.com/icewolf-li/siyuan-plugin-share`
+
 ## 0.5.5 2026/7/12
 
 - [x] [Chen017](https://github.com/Chen017) 修复部分包含嵌套美元符号的数学公式显示异常问题 [PR 69](https://github.com/b8l8u8e8/siyuan-plugin-share/pull/69)

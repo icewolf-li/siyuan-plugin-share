@@ -2068,11 +2068,16 @@ class SiYuanSharePlugin extends Plugin {
     setGlobalI18nProvider(this.t.bind(this));
     const bootstrap = async () => {
       await this.clearExportRetryCacheOnStartup();
+      if (this.isUnloading) return;
       await this.loadState();
     };
     bootstrap().catch((err) => {
+      const errText = String(err?.message || err?.msg || err || "");
+      if (this.isUnloading || err?.code === 410 || /Plugin lifecycle has ended/i.test(errText)) {
+        return;
+      }
       console.error(err);
-      this.notify(this.t("siyuanShare.message.pluginInitFailed", {error: err.message || err}));
+      this.notify(this.t("siyuanShare.message.pluginInitFailed", {error: errText}));
     });
 
     this.addIcons(`<symbol id="iconSiyuanShare" viewBox="0 0 24 24">
@@ -2206,6 +2211,11 @@ class SiYuanSharePlugin extends Plugin {
     await this.removeData(STORAGE_DOC_BLOCK_COUNTS);
     await this.removeData(STORAGE_EXPORT_RETRY_CACHE_INDEX);
     await this.clearExportRetryCacheFiles();
+  }
+
+  onDataChanged() {
+    // Override base prototype hook so SiYuan 3.9+ does not tear down and reload
+    // this plugin on every saveData/removeData push_reload notification.
   }
 
   onSwitchProtyle = ({detail}) => {
@@ -5595,13 +5605,21 @@ class SiYuanSharePlugin extends Plugin {
 
   async loadState() {
     const settings = (await this.loadData(STORAGE_SETTINGS)) || {};
+    if (this.isUnloading) return;
     const legacyShares = (await this.loadData(STORAGE_SHARES)) || [];
+    if (this.isUnloading) return;
     const siteSharesRaw = (await this.loadData(STORAGE_SITE_SHARES)) || {};
+    if (this.isUnloading) return;
     const shareOptionsRaw = (await this.loadData(STORAGE_SHARE_OPTIONS)) || {};
+    if (this.isUnloading) return;
     const incrementalCursorRaw = (await this.loadData(STORAGE_INCREMENTAL_CURSOR)) || {};
+    if (this.isUnloading) return;
     const docBlockCountRaw = (await this.loadData(STORAGE_DOC_BLOCK_COUNTS)) || {};
+    if (this.isUnloading) return;
     const exportRetryCacheIndexRaw = (await this.loadData(STORAGE_EXPORT_RETRY_CACHE_INDEX)) || {};
+    if (this.isUnloading) return;
     const autoUpdateRuntimeRaw = (await this.loadData(STORAGE_AUTO_UPDATE_RUNTIME)) || {};
+    if (this.isUnloading) return;
     const autoUpdateScanStampBySite = this.normalizeAutoUpdateScanStampBySite(settings.autoUpdateScanStampBySite);
     const siteShares =
       siteSharesRaw && typeof siteSharesRaw === "object" && !Array.isArray(siteSharesRaw) ? siteSharesRaw : {};
@@ -5906,11 +5924,14 @@ class SiYuanSharePlugin extends Plugin {
     this.remoteFeatures = this.normalizeRemoteFeatures(site?.remoteFeatures);
   }
 
-  async persistActiveRemoteStatus({clear = false} = {}) {
+  async persistActiveRemoteStatus({clear = false, background = false} = {}) {
     const sites = this.normalizeSiteList(this.settings.sites);
     const activeId = String(this.settings.activeSiteId || "");
     const activeSite = sites.find((site) => String(site.id) === activeId);
     if (!activeSite) return;
+    const prevUser = this.normalizeRemoteUser(activeSite.remoteUser);
+    const prevFeatures = this.normalizeRemoteFeatures(activeSite.remoteFeatures);
+    const prevVerifiedAt = this.normalizeRemoteVerifiedAt(activeSite.remoteVerifiedAt);
     if (clear) {
       activeSite.remoteUser = null;
       activeSite.remoteVerifiedAt = 0;
@@ -5920,10 +5941,18 @@ class SiYuanSharePlugin extends Plugin {
       activeSite.remoteVerifiedAt = this.normalizeRemoteVerifiedAt(this.remoteVerifiedAt);
       activeSite.remoteFeatures = this.normalizeRemoteFeatures(this.remoteFeatures);
     }
+    const unchanged =
+      stableStringify(prevUser) === stableStringify(activeSite.remoteUser) &&
+      stableStringify(prevFeatures) === stableStringify(activeSite.remoteFeatures);
     this.settings = {
       ...this.settings,
       sites,
     };
+    if (clear) {
+      if (unchanged && prevVerifiedAt === 0) return;
+    } else if (background && unchanged && prevVerifiedAt > 0) {
+      return;
+    }
     await this.saveData(STORAGE_SETTINGS, this.settings);
   }
 
@@ -6278,6 +6307,9 @@ class SiYuanSharePlugin extends Plugin {
   }
 
   async persistAutoUpdateRuntimeNow() {
+    if (!this.autoUpdatePersistInitialized) {
+      return;
+    }
     const siteId = this.getActiveSiteId();
     if (siteId) {
       this.syncAutoUpdateRuntimeRecordForSite(siteId);
@@ -6583,7 +6615,11 @@ class SiYuanSharePlugin extends Plugin {
 
   async clearExportRetryCacheOnStartup() {
     this.exportRetryCacheIndexBySite = {};
-    await this.removeData(STORAGE_EXPORT_RETRY_CACHE_INDEX).catch(() => {});
+    const existing = await this.loadData(STORAGE_EXPORT_RETRY_CACHE_INDEX).catch(() => null);
+    if (this.isUnloading) return;
+    if (existing && typeof existing === "object" && Object.keys(existing).length > 0) {
+      await this.removeData(STORAGE_EXPORT_RETRY_CACHE_INDEX).catch(() => {});
+    }
     await this.clearExportRetryCacheFiles();
   }
 
@@ -11163,7 +11199,7 @@ class SiYuanSharePlugin extends Plugin {
     this.remoteUploadLimits = this.normalizeUploadLimits(data?.limits);
     this.remoteFeatures = this.normalizeRemoteFeatures(data?.features);
     this.remoteVerifiedAt = nowTs();
-    await this.persistActiveRemoteStatus();
+    await this.persistActiveRemoteStatus({background});
     this.syncSettingInputs();
     return data;
   }
@@ -11187,7 +11223,10 @@ class SiYuanSharePlugin extends Plugin {
     });
     const activeSiteId = String(this.settings.activeSiteId || "");
     const rawShares = Array.isArray(data?.shares) ? data.shares : [];
-    const passwordMap = activeSiteId ? this.collectSharePasswords(this.siteShares?.[activeSiteId]) : {};
+    const prevSiteShares = activeSiteId ? this.siteShares?.[activeSiteId] : null;
+    const prevSiteSharesJson = stableStringify(Array.isArray(prevSiteShares) ? prevSiteShares : []);
+    const prevShareOptionsJson = stableStringify(this.shareOptions || {});
+    const passwordMap = activeSiteId ? this.collectSharePasswords(prevSiteShares) : {};
     const withPasswords = this.applySharePasswords(rawShares, passwordMap);
     const shares = this.applyShareOptions(withPasswords);
     this.shares = shares;
@@ -11199,13 +11238,19 @@ class SiYuanSharePlugin extends Plugin {
     });
     this.pruneAutoUpdateShareStates();
     if (activeSiteId) {
+      const nextSiteSharesJson = stableStringify(shares);
       this.siteShares[activeSiteId] = shares;
-      await this.saveData(STORAGE_SITE_SHARES, this.siteShares);
+      if (nextSiteSharesJson !== prevSiteSharesJson) {
+        await this.saveData(STORAGE_SITE_SHARES, this.siteShares);
+      }
       await this.pruneIncrementalCursor(shares.map((share) => share?.id));
       await this.pruneDocBlockCountCache(shares.map((share) => share?.id));
     }
     if (this.shareOptions) {
-      await this.saveData(STORAGE_SHARE_OPTIONS, this.shareOptions);
+      const nextShareOptionsJson = stableStringify(this.shareOptions);
+      if (nextShareOptionsJson !== prevShareOptionsJson) {
+        await this.saveData(STORAGE_SHARE_OPTIONS, this.shareOptions);
+      }
     }
     this.renderDock();
     this.renderSettingCurrent();
@@ -14335,7 +14380,7 @@ class SiYuanSharePlugin extends Plugin {
       scheduleNext();
     };
     this.backgroundSyncLoopRunner = loop;
-    this.backgroundSyncTimer = setTimeout(loop, immediate ? 0 : this.getBackgroundSyncDelayMs());
+    this.backgroundSyncTimer = setTimeout(loop, immediate ? 1500 : this.getBackgroundSyncDelayMs());
   }
 
   stopBackgroundSync() {

@@ -4,7 +4,7 @@
 It supports **access passwords, expiration time, and visitor limits**, and provides an **access statistics overview**, making it suitable for knowledge sharing, collaboration, and temporary public publishing.
 
 🌍 Documentation Languages:  
-[中文 README](https://github.com/b8l8u8e8/siyuan-plugin-share/blob/main/README_zh_CN.md) ｜ [English README](https://github.com/b8l8u8e8/siyuan-plugin-share/blob/main/README.md)
+[中文 README](https://github.com/icewolf-li/siyuan-plugin-share/blob/main/README_zh_CN.md) ｜ [English README](https://github.com/icewolf-li/siyuan-plugin-share/blob/main/README.md)
 
 📝 Documentation:
 
@@ -157,8 +157,8 @@ If you find this project helpful, feel free to support the author ❤️
 Your support motivates me to **continuously maintain and improve** this tool.
 
 <div align="center">
-    <a href="https://github.com/b8l8u8e8/siyuan-plugin-share">
-        <img src="https://img.shields.io/github/stars/b8l8u8e8/siyuan-plugin-share?style=for-the-badge&color=ffd700&label=Give%20a%20Star" alt="Github Star">
+    <a href="https://github.com/icewolf-li/siyuan-plugin-share">
+        <img src="https://img.shields.io/github/stars/icewolf-li/siyuan-plugin-share?style=for-the-badge&color=ffd700&label=Give%20a%20Star" alt="Github Star">
     </a>
 </div>
 
@@ -185,16 +185,16 @@ Your support motivates me to **continuously maintain and improve** this tool.
 ## 🛠️ Other Information
 
 - 🐞 Issue Reporting:  
-  [GitHub Issues](https://github.com/b8l8u8e8/siyuan-plugin-share/issues)
+  [GitHub Issues](https://github.com/icewolf-li/siyuan-plugin-share/issues)
 
 - 📄 License:  
-  [MIT License](https://github.com/b8l8u8e8/siyuan-plugin-share/blob/main/LICENSE)
+  [MIT License](https://github.com/icewolf-li/siyuan-plugin-share/blob/main/LICENSE)
 
 - 🧾 Changelog:  
-  [CHANGELOG.md](https://github.com/b8l8u8e8/siyuan-plugin-share/blob/main/CHANGELOG.md)
+  [CHANGELOG.md](https://github.com/icewolf-li/siyuan-plugin-share/blob/main/CHANGELOG.md)
 
 - 🏅 Contributors:  
-  [Contributors List](https://github.com/b8l8u8e8/siyuan-plugin-share/graphs/contributors)
+  [Contributors List](https://github.com/icewolf-li/siyuan-plugin-share/graphs/contributors)
 
 - 💖 Sponsors:  
-  [Sponsor List](https://github.com/b8l8u8e8/siyuan-plugin-share/blob/main/sponsor-list.md)
+  [Sponsor List](https://github.com/icewolf-li/siyuan-plugin-share/blob/main/sponsor-list.md)

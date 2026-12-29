@@ -1819,7 +1819,7 @@ function fetch_latest_release_info(): ?array {
     $perPage = 30;
     $page = 1;
     while (true) {
-        $url = 'https://api.github.com/repos/b8l8u8e8/siyuan-plugin-share/releases?per_page=' . $perPage . '&page=' . $page;
+        $url = 'https://api.github.com/repos/icewolf-li/siyuan-plugin-share/releases?per_page=' . $perPage . '&page=' . $page;
         $data = http_get_json($url);
         if (!$data || !is_array($data)) {
             if ($page === 1) {
